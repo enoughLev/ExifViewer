@@ -1,0 +1,437 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "ExifViewer API",
+    "description": "API for working with images and metadata",
+    "version": "1.0.0"
+  },
+  "host": "localhost:5000",
+  "basePath": "/api",
+  "schemes": ["http"],
+  "paths": {
+    "/images": {
+      "get": {
+        "summary": "Get images list",
+        "description": "Returns a paginated list of images",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "type": "integer",
+            "default": 1,
+            "description": "Page number"
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "type": "integer",
+            "default": 20,
+            "maximum": 100,
+            "description": "Number of images per page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of images",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "images": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type": "integer"},
+                      "title": {"type": "string"},
+                      "description": {"type": "string"},
+                      "filename": {"type": "string"},
+                      "file_url": {"type": "string"},
+                      "thumbnail_url": {"type": "string"},
+                      "file_size": {"type": "integer"},
+                      "created_at": {"type": "string", "format": "date-time"}
+                    }
+                  }
+                },
+                "meta": {
+                  "type": "object",
+                  "properties": {
+                    "page": {"type": "integer"},
+                    "per_page": {"type": "integer"},
+                    "total": {"type": "integer"},
+                    "pages": {"type": "integer"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Upload image",
+        "description": "Uploads a new image with metadata extraction",
+        "consumes": ["multipart/form-data"],
+        "parameters": [
+          {
+            "name": "image",
+            "in": "formData",
+            "type": "file",
+            "required": true,
+            "description": "Image file to upload"
+          },
+          {
+            "name": "title",
+            "in": "formData",
+            "type": "string",
+            "required": true,
+            "description": "Image title"
+          },
+          {
+            "name": "description",
+            "in": "formData",
+            "type": "string",
+            "description": "Image description"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Image uploaded successfully",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {"type": "integer"},
+                "title": {"type": "string"},
+                "description": {"type": "string"},
+                "filename": {"type": "string"},
+                "file_url": {"type": "string"},
+                "thumbnail_url": {"type": "string"},
+                "file_size": {"type": "integer"},
+                "created_at": {"type": "string", "format": "date-time"}
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid file or data"
+          },
+          "401": {
+            "description": "Authorization required"
+          }
+        }
+      }
+    },
+    "/images/{id}": {
+      "get": {
+        "summary": "Get image by ID",
+        "description": "Returns detailed information about an image",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "description": "Image ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Image information",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {"type": "integer"},
+                "title": {"type": "string"},
+                "description": {"type": "string"},
+                "filename": {"type": "string"},
+                "file_url": {"type": "string"},
+                "thumbnail_url": {"type": "string"},
+                "file_size": {"type": "integer"},
+                "width": {"type": "integer"},
+                "height": {"type": "integer"},
+                "format": {"type": "string"},
+                "camera_make": {"type": "string"},
+                "camera_model": {"type": "string"},
+                "created_at": {"type": "string", "format": "date-time"}
+              }
+            }
+          },
+          "404": {
+            "description": "Image not found"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update image",
+        "description": "Updates image metadata",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "description": "Image ID"
+          },
+          {
+            "name": "image_data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "description": "New title"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "New description"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Image updated",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {"type": "integer"},
+                "title": {"type": "string"},
+                "description": {"type": "string"},
+                "filename": {"type": "string"},
+                "file_url": {"type": "string"},
+                "thumbnail_url": {"type": "string"},
+                "file_size": {"type": "integer"},
+                "created_at": {"type": "string", "format": "date-time"}
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Image not found"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete image",
+        "description": "Deletes an image and its comments",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "description": "Image ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Image deleted"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Image not found"
+          }
+        }
+      }
+    },
+    "/images/{id}/metadata": {
+      "get": {
+        "summary": "Get image metadata",
+        "description": "Returns detailed EXIF metadata for an image",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "description": "Image ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Image metadata",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "exif_data": {
+                  "type": "object",
+                  "description": "EXIF metadata"
+                },
+                "all_metadata": {
+                  "type": "object",
+                  "description": "All available metadata"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Image not found"
+          }
+        }
+      }
+    },
+    "/images/{image_id}/comments": {
+      "get": {
+        "summary": "Get image comments",
+        "description": "Returns a list of comments for an image",
+        "parameters": [
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "description": "Image ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of comments",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "comments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type": "integer"},
+                      "content": {"type": "string"},
+                      "user_id": {"type": "integer"},
+                      "image_id": {"type": "integer"},
+                      "created_at": {"type": "string", "format": "date-time"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add comment",
+        "description": "Adds a new comment to an image",
+        "parameters": [
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "description": "Image ID"
+          },
+          {
+            "name": "comment",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "type": "string",
+                  "description": "Comment text"
+                }
+              },
+              "required": ["content"]
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Comment created",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {"type": "integer"},
+                "content": {"type": "string"},
+                "user_id": {"type": "integer"},
+                "image_id": {"type": "integer"},
+                "created_at": {"type": "string", "format": "date-time"}
+              }
+            }
+          },
+          "401": {
+            "description": "Authorization required"
+          }
+        }
+      }
+    },
+    "/comments/{id}": {
+      "put": {
+        "summary": "Update comment",
+        "description": "Updates a comment content",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "description": "Comment ID"
+          },
+          {
+            "name": "comment_data",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "content": {
+                  "type": "string",
+                  "description": "New comment content"
+                }
+              },
+              "required": ["content"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Comment updated",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {"type": "integer"},
+                "content": {"type": "string"},
+                "user_id": {"type": "integer"},
+                "image_id": {"type": "integer"},
+                "created_at": {"type": "string", "format": "date-time"}
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Comment not found"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete comment",
+        "description": "Deletes a comment",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "description": "Comment ID"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Comment deleted"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Comment not found"
+          }
+        }
+      }
+    }
+  }
+}

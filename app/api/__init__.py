@@ -1,0 +1,9 @@
+"""
+REST API blueprint
+"""
+
+from flask import Blueprint
+
+bp = Blueprint('api', __name__)
+
+from app.api import images, comments

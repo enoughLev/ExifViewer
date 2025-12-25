@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card">
+            <div class="card-header text-center">
+                <h4>Вход в систему</h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('auth.login') }}">
+                    {{ login_form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ login_form.username.label(class="form-label") }}
+                        {{ login_form.username(class="form-control") }}
+                        {% if login_form.username.errors %}
+                        <div class="text-danger">
+                            {% for error in login_form.username.errors %}
+                            <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3">
+                        {{ login_form.password.label(class="form-label") }}
+                        {{ login_form.password(class="form-control") }}
+                        {% if login_form.password.errors %}
+                        <div class="text-danger">
+                            {% for error in login_form.password.errors %}
+                            <small>{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="mb-3 form-check">
+                        {{ login_form.remember_me(class="form-check-input") }}
+                        {{ login_form.remember_me.label(class="form-check-label") }}
+                    </div>
+                    {{ login_form.submit(class="btn btn-primary w-100") }}
+                </form>
+                <div class="text-center mt-3">
+                    <small>Нет аккаунта? <a href="{{ url_for('auth.register') }}">Регистрация</a></small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1><i class="fas fa-user me-2"></i>{{ user.username }}</h1>
+                <p class="text-muted mb-0">@{{ user.username }}</p>
+            </div>
+            {% if current_user.is_authenticated and current_user.username == user.username %}
+            <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-key me-1"></i>Сменить пароль
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="card-title text-primary">{{ user.images.count() }}</h3>
+                        <p class="card-text">Изображений</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="card-title text-success">{{ user.comments.count() }}</h3>
+                        <p class="card-text">Комментариев</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="card-title text-info">
+                            {% if user.is_admin %}
+                            <i class="fas fa-crown text-warning"></i>
+                            {% else %}
+                            <i class="fas fa-user"></i>
+                            {% endif %}
+                        </h3>
+                        <p class="card-text">
+                            {% if user.is_admin %}Администратор{% else %}Пользователь{% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h3 class="card-title text-secondary">
+                            {{ user.created_at.strftime('%d.%m.%Y') if user.created_at else 'N/A' }}
+                        </h3>
+                        <p class="card-text">Регистрация</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <h3 class="mb-3">Изображения пользователя</h3>
+
+        {% if images.items %}
+        <div class="row">
+            {% for image in images.items %}
+            <div class="col-md-4 col-sm-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-img-container">
+                        <a href="{{ url_for('main.image', id=image.id) }}">
+                            <img src="{{ image.thumbnail_url }}" class="card-img-top" alt="{{ image.title }}">
+                        </a>
+                    </div>
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">
+                            <a href="{{ url_for('main.image', id=image.id) }}" class="text-decoration-none">
+                                {{ image.title }}
+                            </a>
+                        </h5>
+                        {% if image.description %}
+                        <p class="card-text flex-grow-1">{{ image.description | truncate(100) }}</p>
+                        {% endif %}
+                        <div class="mt-auto">
+                            <small class="text-muted">
+                                <i class="fas fa-calendar me-1"></i>{{ image.created_at.strftime('%d.%m.%Y') }}
+                            </small>
+                        </div>
+                    </div>
+                    {% if current_user.is_authenticated and (current_user.username == user.username or current_user.is_admin) %}
+                    <div class="card-footer">
+                        <div class="btn-group w-100">
+                            <a href="{{ url_for('main.edit_image', id=image.id) }}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteModal{{ image.id }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Модальное окно удаления -->
+                    <div class="modal fade" id="deleteModal{{ image.id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Удаление изображения</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    Вы действительно хотите удалить изображение "{{ image.title }}"?
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                    <form method="POST" action="{{ url_for('main.delete_image', id=image.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                        <button type="submit" class="btn btn-danger">Удалить</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Пагинация -->
+        {% if images.pages > 1 %}
+        <nav aria-label="Пагинация изображений">
+            <ul class="pagination justify-content-center">
+                {% if images.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.user', username=user.username, page=images.prev_num) }}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-chevron-left"></i></span>
+                </li>
+                {% endif %}
+
+                {% for page_num in images.iter_pages(left_edge=1, left_current=2, right_current=3, right_edge=1) %}
+                {% if page_num %}
+                {% if page_num == images.page %}
+                <li class="page-item active">
+                    <span class="page-link">{{ page_num }}</span>
+                </li>
+                {% else %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.user', username=user.username, page=page_num) }}">{{ page_num }}</a>
+                </li>
+                {% endif %}
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">...</span>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if images.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('main.user', username=user.username, page=images.next_num) }}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link"><i class="fas fa-chevron-right"></i></span>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center mt-5">
+            <i class="fas fa-images fa-5x text-muted mb-3"></i>
+            <h3 class="text-muted">У пользователя нет изображений</h3>
+            {% if current_user.is_authenticated and current_user.username == user.username %}
+            <p class="text-muted">Загрузите свое первое изображение!</p>
+            <a href="{{ url_for('main.upload') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-plus me-2"></i>Загрузить изображение
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

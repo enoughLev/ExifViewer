@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Изображение -->
+        <div class="card mb-4">
+            <div class="card-body text-center">
+                <img src="{{ image.file_url }}" class="img-fluid rounded" alt="{{ image.title }}"
+                     style="max-height: 70vh; width: auto;">
+            </div>
+            <div class="card-footer">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <a href="{{ url_for('main.edit_image', id=image.id) }}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-edit me-1"></i>Редактировать
+                        </a>
+                        <button class="btn btn-outline-danger btn-sm ms-2" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                            <i class="fas fa-trash me-1"></i>Удалить
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Метаданные -->
+        {% set all_metadata = image.get_all_metadata_dict() %}
+        {% if all_metadata %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Метаданные</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for key, value in all_metadata.items() %}
+                        {% if value is not none and value != '' %}
+                        <div class="col-md-6 mb-2">
+                            <strong>{{ key }}:</strong>
+                            {% if key == 'DateTime' and value %}
+                                {{ value }}
+                            {% elif key in ['Latitude', 'Longitude'] and value %}
+                                {{ "%.6f"|format(value) }}
+                            {% elif key == 'Mode' %}
+                                {{ value }}
+                            {% else %}
+                                {{ value }}
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+
+                    <div class="col-md-6">
+                        <strong>Разрешение:</strong> {{ image.width }}×{{ image.height }}
+                    </div>
+
+                    <div class="col-md-6">
+                        <strong>Размер файла:</strong> {{ (image.file_size / 1024)|round|int }} KB
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Комментарии -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-comments me-2"></i>Комментарии ({{ comments|length }})</h5>
+            </div>
+            <div class="card-body">
+                {% if comments %}
+                <div class="comments-list mb-3">
+                    {% for comment in comments %}
+                    <div class="comment mb-3 pb-3 border-bottom">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <strong>{{ comment.author.username }}</strong>
+                                <small class="text-muted ms-2">
+                                    {{ comment.created_at.strftime('%d.%m.%Y %H:%M') }}
+                                </small>
+                                <p class="mb-1 mt-1">{{ comment.content }}</p>
+                            </div>
+                            <button class="btn btn-outline-danger btn-sm ms-2 delete-comment"
+                                    data-comment-id="{{ comment.id }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Форма добавления комментария -->
+                <form method="POST" action="{{ url_for('main.add_comment', id=image.id) }}">
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">
+                        {{ form.content.label(class="form-label") }}
+                        {{ form.content(class="form-control", rows=3) }}
+                        {% if form.content.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.content.errors %}
+                            <span>{{ error }}</span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-paper-plane me-1"></i>{{ form.submit.label.text }}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Информация об изображении -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-file-image me-2"></i>Информация</h5>
+            </div>
+            <div class="card-body">
+                <h4 class="card-title">{{ image.title }}</h4>
+                {% if image.description %}
+                <p class="card-text">{{ image.description }}</p>
+                {% endif %}
+
+                <div class="mb-2">
+                    <strong>Автор:</strong> {{ image.author.username }}
+                </div>
+
+                <div class="mb-2">
+                    <strong>Загружено:</strong> {{ image.created_at.strftime('%d.%m.%Y %H:%M') }}
+                </div>
+
+                {% if image.updated_at != image.created_at %}
+                <div class="mb-2">
+                    <strong>Обновлено:</strong> {{ image.updated_at.strftime('%d.%m.%Y %H:%M') }}
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- Действия -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-cogs me-2"></i>Действия</h5>
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('main.edit_image', id=image.id) }}" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="fas fa-edit me-1"></i>Редактировать
+                </a>
+                <button class="btn btn-outline-danger w-100" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                    <i class="fas fa-trash me-1"></i>Удалить
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно подтверждения удаления -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Подтверждение удаления</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+            </div>
+            <div class="modal-body">
+                Вы действительно хотите удалить это изображение? Это действие нельзя отменить.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form method="POST" action="{{ url_for('main.delete_image', id=image.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                    <button type="submit" class="btn btn-danger">Удалить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Обработчики удаления комментариев
+    document.querySelectorAll('.delete-comment').forEach(button => {
+        button.addEventListener('click', function() {
+            const commentId = this.dataset.commentId;
+            if (confirm('Вы действительно хотите удалить этот комментарий?')) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = `/comment/${commentId}/delete`;
+                // Добавляем CSRF токен
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = 'csrf_token';
+                csrfInput.value = '{{ csrf_token() }}';
+                form.appendChild(csrfInput);
+                document.body.appendChild(form);
+                form.submit();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
