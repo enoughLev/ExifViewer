@@ -21,7 +21,7 @@ wheels/
 *.egg
 
 # Flask
-instance/
+database/
 .webassets-cache
 
 # Environment variables

@@ -49,7 +49,7 @@ def create_app(config_object=None):
         with open(swagger_path, 'r', encoding='utf-8') as f:
             swagger_data = json.load(f)
 
-        swagger_data['host'] = 'localhost:5000'
+        swagger_data['host'] = 'localhost:8080'
         swagger_data['schemes'] = ['http']
 
         return render_template('swagger_ui.html', swagger_spec=json.dumps(swagger_data, ensure_ascii=False))
